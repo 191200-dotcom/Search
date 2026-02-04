@@ -1,0 +1,204 @@
+¥<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Bing App</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #fff;
+        }
+
+        /* --- 検索前のメイン画面 --- */
+        #startScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .logo {
+            font-size: 56px;
+            font-weight: 600;
+            color: #00809d; /* Bing ブランドカラー */
+            margin-bottom: 5px;
+            user-select: none;
+            letter-spacing: -1.5px;
+        }
+
+        /* JST時計（メイン画面） */
+        #jstClockHome {
+            font-size: 18px;
+            color: #767676;
+            margin-bottom: 35px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .search-container {
+            width: 90%;
+            max-width: 580px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 25px;
+            font-size: 16px;
+            border: 1px solid #dfe1e5;
+            border-radius: 24px;
+            outline: none;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: #00809d;
+            box-shadow: 0 2px 15px rgba(0,128,157,0.15);
+        }
+
+        /* --- 検索後のアプリ内レイアウト --- */
+        #appContainer {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* 上部の黒いバー（約1cm / 38px） */
+        .top-nav-bar {
+            background-color: #000000;
+            height: 38px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            box-sizing: border-box;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        /* バー内のボタン */
+        .nav-btn {
+            background-color: transparent;
+            color: #adadad;
+            border: none;
+            padding: 0 12px;
+            height: 100%;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-btn:hover { color: #ffffff; background-color: #222; }
+        .nav-btn.active { color: #ffffff; font-weight: bold; border-bottom: 3px solid #00809d; }
+
+        .back-home { background-color: #333; color: #fff; margin-right: 8px; border-radius: 4px; height: 26px; }
+
+        /* バー内の時計 */
+        #jstClockBar {
+            margin-left: auto;
+            color: #00b1d8;
+            font-size: 14px;
+            font-family: monospace;
+            padding-right: 10px;
+        }
+
+        /* 検索結果（大画面） */
+        .results-view {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="startScreen">
+        <div class="logo">Microsoft Bing</div>
+        <div id="jstClockHome">JST --:--:--</div>
+        <div class="search-container">
+            <input type="text" id="query" class="search-input" placeholder="検索ワードを入力してください" autofocus>
+        </div>
+    </div>
+
+    <div id="appContainer">
+        <div class="top-nav-bar">
+            <button class="nav-btn back-home" onclick="location.reload()">再検索</button>
+            <button class="nav-btn" onclick="switchCategory('search', this)">検索</button>
+            <button class="nav-btn" onclick="switchCategory('images', this)">画像</button>
+            <button class="nav-btn" onclick="switchCategory('videos', this)">動画</button>
+            <button class="nav-btn" onclick="switchCategory('maps', this)">地図</button>
+            <button class="nav-btn" onclick="switchCategory('news', this)">ニュース</button>
+            <button class="nav-btn" onclick="switchCategory('copilot', this)">Copilot</button>
+            <div id="jstClockBar">--:--:--</div>
+        </div>
+        <iframe id="contentFrame" class="results-view" src=""></iframe>
+    </div>
+
+    <script>
+        // 時計の更新
+        function updateClock() {
+            const now = new Date();
+            const jstString = now.toLocaleTimeString('ja-JP', { hour12: false });
+            document.getElementById('jstClockHome').textContent = `JST ${jstString}`;
+            document.getElementById('jstClockBar').textContent = jstString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        const queryInput = document.getElementById('query');
+        const startScreen = document.getElementById('startScreen');
+        const appContainer = document.getElementById('appContainer');
+        const contentFrame = document.getElementById('contentFrame');
+        
+        let currentQuery = "";
+
+        function executeSearch() {
+            currentQuery = queryInput.value;
+            if (currentQuery.trim() !== "") {
+                startScreen.style.display = 'none';
+                appContainer.style.display = 'flex';
+                // 最初の「検索」ボタンをアクティブにする
+                const searchBtn = document.querySelectorAll('.nav-btn')[1];
+                switchCategory('search', searchBtn);
+            }
+        }
+
+        function switchCategory(type, btnElement) {
+            if (!currentQuery) return;
+            
+            let baseUrl = "";
+            const encodedQ = encodeURIComponent(currentQuery);
+
+            switch(type) {
+                case 'search':  baseUrl = `https://www.bing.com/search?q=${encodedQ}`; break;
+                case 'images':  baseUrl = `https://www.bing.com/images/search?q=${encodedQ}`; break;
+                case 'videos':  baseUrl = `https://www.bing.com/videos/search?q=${encodedQ}`; break;
+                case 'maps':    baseUrl = `https://www.bing.com/maps?q=${encodedQ}`; break;
+                case 'news':    baseUrl = `https://www.bing.com/news/search?q=${encodedQ}`; break;
+                case 'copilot': baseUrl = `https://www.bing.com/chat?q=${encodedQ}`; break;
+            }
+
+            contentFrame.src = baseUrl;
+
+            // ボタンのハイライト表示の更新
+            const buttons = document.querySelectorAll('.nav-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+        }
+
+        // Enterキーで検索
+        queryInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') executeSearch();
+        });
+    </script>
+
+</body>
+</html>:
